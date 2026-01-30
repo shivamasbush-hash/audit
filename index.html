@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ExamTym - Advanced Test Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; user-select: none; background-color: #f0f0f0; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+
+        /* Palette Status Colors */
+        .status-answered { background-color: #22c55e; color: white; border-color: #22c55e; } /* Green */
+        .status-not_answered { background-color: #ef4444; color: white; border-color: #ef4444; } /* Red */
+        .status-marked { background-color: #9333ea; color: white; border-color: #9333ea; border-radius: 50%; } /* Purple */
+        .status-marked_answered { background-color: #9333ea; color: white; border-color: #9333ea; position: relative; } /* Purple */
+        .status-marked_answered::after { content: '✔'; position: absolute; bottom: -4px; right: -2px; font-size: 8px; color: #22c55e; background: white; border-radius: 50%; padding: 0 2px; }
+        .status-not_visited { background-color: white; color: black; border-color: #d1d5db; } /* White/Gray */
+        .current-question { border: 2px solid #2563eb !important; transform: scale(1.1); box-shadow: 0 0 5px rgba(37, 99, 235, 0.5); }
+    </style>
+</head>
+<body class="h-[100dvh] flex flex-col overflow-hidden">
+
+    <div id="root" class="h-full flex flex-col"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo, useRef } = React;
+// =================================================================
+        // 📚 TEST DATA (NTA CUET PG COMMERCE - CONTEMPORARY AUDIT)
+        // =================================================================
+        const TEST_DATA = {
+            title: "NTA CUET PG COMMERCE - CONTEMPORARY AUDIT",
+            organization: "EXAMTYM",
+            durationMinutes: 35,
+            totalMarks: 120,
+            marksForCorrect: 4,
+            marksForWrong: 1,
+            questions: [
+                {
+                    id: 1,
+                    question: "Who is appointed as the First Auditor of a Non-Government Company?",
+                    options: [
+                        { id: "1", text: "By the Shareholders in AGM" },
+                        { id: "2", text: "By the Comptroller and Auditor General (CAG)" },
+                        { id: "3", text: "By the Board of Directors within 30 days of registration" },
+                        { id: "4", text: "By the Central Government" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "According to Section 139(6) of the Companies Act, 2013, the first auditor of a non-government company shall be appointed by the Board of Directors within 30 days from the date of registration of the company. If the Board fails, the members (shareholders) shall appoint the auditor within 90 days at an EGM."
+                },
+                {
+                    id: 2,
+                    question: "The primary objective of an independent financial audit is to:",
+                    options: [
+                        { id: "1", text: "Detect all frauds and errors." },
+                        { id: "2", text: "Express an opinion on whether financial statements give a \"true and fair view\"." },
+                        { id: "3", text: "Assure the future viability of the entity." },
+                        { id: "4", text: "Help the management in decision making." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "As per SA 200, the primary objective of an audit is to enhance the degree of confidence of intended users in the financial statements. This is achieved by the expression of an opinion by the auditor on whether the financial statements are prepared, in all material respects, in accordance with an applicable financial reporting framework (True and Fair View). Detection of fraud is a secondary objective."
+                },
+                {
+                    id: 3,
+                    question: "\"Vouching\" is primarily concerned with:",
+                    options: [
+                        { id: "1", text: "Valuation of Assets" },
+                        { id: "2", text: "Existence of Liabilities" },
+                        { id: "3", text: "Examination of documentary evidence to support transactions" },
+                        { id: "4", text: "Physical verification of stock" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Vouching refers to the inspection of documentary evidence (vouchers) supporting the entries in the books of accounts. It ensures that the transactions recorded are genuine, authorized, and pertain to the business. Verification, on the other hand, relates to assets and liabilities."
+                },
+                {
+                    id: 4,
+                    question: "CARO 2020 stands for:",
+                    options: [
+                        { id: "1", text: "Company Accounts and Records Order" },
+                        { id: "2", text: "Companies (Auditor's Report) Order" },
+                        { id: "3", text: "Corporate Audit and Reporting Order" },
+                        { id: "4", text: "Companies (Accounting Rules) Order" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "CARO stands for Companies (Auditor's Report) Order. It is an order issued by the Ministry of Corporate Affairs (MCA) under Section 143(11) of the Companies Act, 2013, stipulating specific matters on which the auditor must report (e.g., fixed assets, inventory, statutory dues)."
+                },
+                {
+                    id: 5,
+                    question: "An auditor who is a Chartered Accountant in practice is disqualified from being appointed as an auditor of a company if he is indebted to the company for an amount exceeding:",
+                    options: [
+                        { id: "1", text: "₹1 Lakh" },
+                        { id: "2", text: "₹5 Lakhs" },
+                        { id: "3", text: "₹10,000" },
+                        { id: "4", text: "₹25,000" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Under Section 141(3)(d) of the Companies Act, 2013 (read with Rule 10 of Companies (Audit and Auditors) Rules, 2014), a person is disqualified if he, or his relative or partner, is indebted to the company, its subsidiary, or its holding company for an amount exceeding ₹5,00,000 (Five Lakhs)."
+                },
+                {
+                    id: 6,
+                    question: "\"Teeming and Lading\" is a method often used to:",
+                    options: [
+                        { id: "1", text: "Inflate stock values." },
+                        { id: "2", text: "Misappropriate cash receipts." },
+                        { id: "3", text: "Overstate depreciation." },
+                        { id: "4", text: "Understate liabilities." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Teeming and Lading (also known as Lapping) is a fraud scheme involving the misappropriation of cash receipts. Cash received from one customer is stolen, and a subsequent payment from a second customer is credited to the first customer's account to hide the theft, creating a rolling deficit."
+                },
+                {
+                    id: 7,
+                    question: "Which type of audit evaluates the effectiveness, efficiency, and economy of an organization's operations?",
+                    options: [
+                        { id: "1", text: "Statutory Audit" },
+                        { id: "2", text: "Management Audit (Operational Audit)" },
+                        { id: "3", text: "Cost Audit" },
+                        { id: "4", text: "Tax Audit" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Management Audit (often overlapping with Operational Audit) focuses on the \"3 Es\": Efficiency, Effectiveness, and Economy. It is a systematic, independent, and comprehensive examination of the management's performance and organizational structure, unlike Statutory Audit which focuses on financial statements."
+                },
+                {
+                    id: 8,
+                    question: "The \"Secretarial Audit\" is applicable to:",
+                    options: [
+                        { id: "1", text: "All Private Companies." },
+                        { id: "2", text: "Only One Person Companies (OPC)." },
+                        { id: "3", text: "Listed Companies and other specified public companies." },
+                        { id: "4", text: "Partnership Firms." }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Under Section 204 of the Companies Act, 2013, Secretarial Audit is mandatory for all Listed Companies and Public Companies with a paid-up share capital of ₹50 Crore or more OR turnover of ₹250 Crore or more. It checks compliance with various laws (SEBI, FEMA, Companies Act)."
+                },
+                {
+                    id: 9,
+                    question: "SA 210 deals with:",
+                    options: [
+                        { id: "1", text: "Agreeing the Terms of Audit Engagements" },
+                        { id: "2", text: "Audit Documentation" },
+                        { id: "3", text: "Audit Evidence" },
+                        { id: "4", text: "Audit Sampling" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Standard on Auditing (SA) 210 deals with \"Agreeing the Terms of Audit Engagements.\" It establishes the preconditions for an audit and the mutual understanding between the auditor and management regarding the terms (Engagement Letter)."
+                },
+                {
+                    id: 10,
+                    question: "Match the Section of Companies Act, 2013 with its Provision:\n\nList I (Section)\nA. Section 139\nB. Section 140\nC. Section 141\nD. Section 143\n\nList II (Provision)\nI. Eligibility, Qualifications, and Disqualifications of Auditors\nII. Appointment of Auditors\nIII. Powers and Duties of Auditors\nIV. Removal and Resignation of Auditors",
+                    options: [
+                        { id: "1", text: "A-I, B-II, C-III, D-IV" },
+                        { id: "2", text: "A-II, B-IV, C-I, D-III" },
+                        { id: "3", text: "A-II, B-I, C-IV, D-III" },
+                        { id: "4", text: "A-III, B-IV, C-I, D-II" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Sec 139: Appointment of Auditors (II). Sec 140: Removal/Resignation (IV). Sec 141: Eligibility/Disqualification (I). Sec 143: Powers and Duties (III)."
+                },
+                {
+                    id: 11,
+                    question: "Arrange the stages of an Audit Process in logical sequence:\nA. Audit Planning and Risk Assessment\nB. Reporting (Audit Opinion)\nC. Appointment/Engagement of Auditor\nD. Execution (Gathering Evidence)",
+                    options: [
+                        { id: "1", text: "C, A, D, B" },
+                        { id: "2", text: "A, C, D, B" },
+                        { id: "3", text: "C, D, A, B" },
+                        { id: "4", text: "A, D, B, C" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Engagement: The auditor is appointed and terms agreed (C). Planning: Understanding the entity, assessing risk, and planning the audit strategy (A). Execution: Performing substantive procedures and tests of controls to gather evidence (D). Reporting: Forming an opinion and issuing the report (B)."
+                },
+                {
+                    id: 12,
+                    question: "Statement I: \"Internal Check\" is an arrangement of duties where the work of one person is automatically checked by another.\nStatement II: \"Internal Audit\" is an independent appraisal function established within an organization to examine and evaluate its activities.",
+                    options: [
+                        { id: "1", text: "Both Statement I and II are correct." },
+                        { id: "2", text: "Both Statement I and II are incorrect." },
+                        { id: "3", text: "Statement I is correct but Statement II is incorrect." },
+                        { id: "4", text: "Statement I is incorrect but Statement II is correct." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Both statements are correct. Internal Check is part of the system design (e.g., Maker-Checker rule) to prevent error/fraud during the transaction. Internal Audit is a separate review function (often a department) that evaluates the sufficiency of internal checks and controls post-facto."
+                },
+                {
+                    id: 13,
+                    question: "Match the type of Audit Opinion with the scenario:\n\nList I (Opinion)\nA. Unqualified Opinion\nB. Qualified Opinion\nC. Adverse Opinion\nD. Disclaimer of Opinion\n\nList II (Scenario)\nI. Financial statements are materially misstated and pervasive.\nII. Financial statements are true and fair.\nIII. Auditor is unable to obtain sufficient evidence, and effects could be pervasive.\nIV. Misstatements are material but NOT pervasive.",
+                    options: [
+                        { id: "1", text: "A-II, B-IV, C-I, D-III" },
+                        { id: "2", text: "A-II, B-I, C-III, D-IV" },
+                        { id: "3", text: "A-I, B-II, C-III, D-IV" },
+                        { id: "4", text: "A-IV, B-III, C-II, D-I" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Unqualified (Clean): Everything is fine (II). Qualified: Material issue exists but is isolated (not pervasive) \"Except for...\" (IV). Adverse: Misstatements are material AND pervasive (Financials are misleading) (I). Disclaimer: Unable to form an opinion due to lack of evidence (limitation of scope) (III)."
+                },
+                {
+                    id: 14,
+                    question: "Which of the following is NOT a fundamental principle of professional ethics for auditors (as per ICAI)?",
+                    options: [
+                        { id: "1", text: "Integrity" },
+                        { id: "2", text: "Objectivity" },
+                        { id: "3", text: "Profit Maximization" },
+                        { id: "4", text: "Confidentiality" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "The fundamental principles are Integrity, Objectivity, Professional Competence and Due Care, Confidentiality, and Professional Behavior. Profit Maximization is a business goal, not an ethical principle for auditors who serve the public interest."
+                },
+                {
+                    id: 15,
+                    question: "Statement I: The primary responsibility for the prevention and detection of fraud rests with the Auditor.\nStatement II: The Auditor is an insurer of the accuracy of financial statements.",
+                    options: [
+                        { id: "1", text: "Both Statement I and II are correct." },
+                        { id: "2", text: "Both Statement I and II are incorrect." },
+                        { id: "3", text: "Statement I is correct but Statement II is incorrect." },
+                        { id: "4", text: "Statement I is incorrect but Statement II is correct." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Both are incorrect. The primary responsibility for preventing/detecting fraud rests with Management and Those Charged with Governance. The auditor is not an insurer; they provide \"reasonable assurance,\" not absolute assurance. Their liability is for negligence in duty, not for every undetected fraud (famous Kingston Cotton Mill case: \"Auditor is a watchdog, not a bloodhound\")."
+                },
+                {
+                    id: 16,
+                    question: "Cost Audit is conducted under the order of:",
+                    options: [
+                        { id: "1", text: "The Shareholders" },
+                        { id: "2", text: "The Board of Directors" },
+                        { id: "3", text: "The Central Government" },
+                        { id: "4", text: "The SEBI" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Under Section 148 of the Companies Act, 2013, the Central Government may direct that an audit of cost records be conducted for specific classes of companies (usually engaged in production of goods/services). The Cost Auditor is appointed by the Board, but the order for the audit requirement comes from the CG."
+                },
+                {
+                    id: 17,
+                    question: "\"Social Audit\" focuses on:",
+                    options: [
+                        { id: "1", text: "Verification of social media accounts." },
+                        { id: "2", text: "Assessing the contribution of a business to society and its social impact." },
+                        { id: "3", text: "Checking the entertainment expenses of directors." },
+                        { id: "4", text: "Audit of societies and clubs." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Social Audit is a systematic evaluation of an organization's social performance. It assesses the gap between what the organization claims to do for society (CSR, labor welfare, environment) and what it actually achieves."
+                },
+                {
+                    id: 18,
+                    question: "Match the Term with the Definition:\n\nList I (Term)\nA. Audit Note Book\nB. Audit Programme\nC. Audit Working Papers\nD. Audit File\n\nList II (Definition)\nI. Written plan containing details of work to be done\nII. Record of queries, difficulties, and important points noted during audit\nIII. Documents recording evidence gathered and procedures performed\nIV. Folder containing all working papers",
+                    options: [
+                        { id: "1", text: "A-II, B-I, C-III, D-IV" },
+                        { id: "2", text: "A-I, B-II, C-III, D-IV" },
+                        { id: "3", text: "A-III, B-I, C-II, D-IV" },
+                        { id: "4", text: "A-II, B-III, C-I, D-IV" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Audit Note Book: A diary/register for the audit staff to note queries (II). Audit Programme: A step-by-step plan/schedule of audit work (I). Working Papers: The link between client records and audit report; evidence of work done (III). Audit File: The physical/electronic folder storing the papers (IV)."
+                },
+                {
+                    id: 19,
+                    question: "Under Section 141, a person is disqualified from being an auditor if he holds securities in the company of face value exceeding:",
+                    options: [
+                        { id: "1", text: "₹1,000" },
+                        { id: "2", text: "₹10,000" },
+                        { id: "3", text: "₹1,00,000 (One Lakh)" },
+                        { id: "4", text: "Any amount (No holding allowed)" }
+                    ],
+                    correctAnswer: "4",
+                    explanation: "The Auditor himself cannot hold any security in the company (Zero tolerance). However, his relative can hold securities up to a face value of ₹1,00,000. If the auditor holds even ₹1, he is disqualified. The question asks about \"a person\" (implying the auditor himself), so strict interpretation means no holding allowed, but often academic questions confuse auditor vs relative. Technically, for the auditor personally, it is \"Any amount.\""
+                },
+                {
+                    id: 20,
+                    question: "Which standard (SA) deals with \"Audit Evidence\"?",
+                    options: [
+                        { id: "1", text: "SA 200" },
+                        { id: "2", text: "SA 300" },
+                        { id: "3", text: "SA 500" },
+                        { id: "4", text: "SA 700" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "SA 500 deals with Audit Evidence. It explains what constitutes sufficient and appropriate audit evidence and the procedures to obtain it (Inspection, Observation, Confirmation, Recalculation, etc.)."
+                },
+                {
+                    id: 21,
+                    question: "\"Peer Review\" in the context of Chartered Accountants means:",
+                    options: [
+                        { id: "1", text: "Review of work by a friend." },
+                        { id: "2", text: "Evaluation of work by another CA/Firm to ensure quality and compliance with standards." },
+                        { id: "3", text: "Review by the government." },
+                        { id: "4", text: "Review by the client." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Peer Review is a mechanism established by the ICAI where a Practice Unit (PU) is evaluated by another member (Peer Reviewer) to ensure that the PU has adequate systems and controls to maintain the quality of attestation services and complies with Technical Standards."
+                },
+                {
+                    id: 22,
+                    question: "Statement I: Continuous Audit is suitable for large organizations with high volume of transactions.\nStatement II: Continuous Audit may lead to the alteration of figures by staff after the auditor has checked them.",
+                    options: [
+                        { id: "1", text: "Both Statement I and II are correct." },
+                        { id: "2", text: "Both Statement I and II are incorrect." },
+                        { id: "3", text: "Statement I is correct but Statement II is incorrect." },
+                        { id: "4", text: "Statement I is incorrect but Statement II is correct." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Continuous Audit (where auditor attends year-round) is good for large firms (Statement I) to ensure quick finalization. However, a major disadvantage is that dishonest staff might alter figures in books already checked by the auditor to conceal fraud (Statement II), requiring the auditor to use special ticks/checks."
+                },
+                {
+                    id: 23,
+                    question: "The \"Management Representation Letter\" (MRL) is:",
+                    options: [
+                        { id: "1", text: "A letter from the Auditor to the Management." },
+                        { id: "2", text: "A letter from the Management to the Auditor acknowledging their responsibilities." },
+                        { id: "3", text: "A letter from the Management to the Shareholders." },
+                        { id: "4", text: "A letter from the Previous Auditor to the New Auditor." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Per SA 580, the Auditor obtains a written representation (MRL) from Management confirming that they have fulfilled their responsibility for the preparation of financial statements and have provided all relevant information to the auditor. It is a form of audit evidence (though weak on its own)."
+                },
+                {
+                    id: 24,
+                    question: "Which of the following assets is typically subject to \"Amortization\" rather than Depreciation?",
+                    options: [
+                        { id: "1", text: "Building" },
+                        { id: "2", text: "Machinery" },
+                        { id: "3", text: "Patents" },
+                        { id: "4", text: "Furniture" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Depreciation is for tangible assets (Building, Machinery). Amortization is the systematic allocation of the cost of Intangible Assets (Patents, Copyrights, Trademarks, Goodwill) over their useful life. Depletion is for wasting assets (Mines)."
+                },
+                {
+                    id: 25,
+                    question: "Assertion (A): The Auditor should verify the title deeds of the land and building held by the client.\nReason (R): Verification aims to establish the ownership, possession, and absence of any charge or lien on the assets.",
+                    options: [
+                        { id: "1", text: "Both (A) and (R) are correct and (R) is the correct explanation of (A)." },
+                        { id: "2", text: "Both (A) and (R) are correct but (R) is NOT the correct explanation of (A)." },
+                        { id: "3", text: "(A) is correct but (R) is incorrect." },
+                        { id: "4", text: "(A) is incorrect but (R) is correct." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Verification goes beyond just checking the arithmetic accuracy (Vouching). It involves proving that the asset physically exists, is legally owned by the entity (Title Deeds), is in their possession, and is free from encumbrances. Thus, the auditor must inspect deeds to satisfy the ownership objective."
+                },
+                {
+                    id: 26,
+                    question: "Case Study: The Auditor of XYZ Ltd. discovers that the company has changed its method of depreciation from Straight Line to Written Down Value, resulting in a significant increase in profit. The change is disclosed in the notes. What kind of opinion should the auditor express?",
+                    options: [
+                        { id: "1", text: "Adverse Opinion" },
+                        { id: "2", text: "Qualified Opinion" },
+                        { id: "3", text: "Unqualified Opinion" },
+                        { id: "4", text: "Disclaimer of Opinion" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "A change in accounting policy is permitted if it is required by law, accounting standards, or results in better presentation. Since the company has disclosed the change and its impact in the notes (complying with AS-1/Ind AS-8), the financial statements still give a \"true and fair view.\" The auditor issues an Unqualified Opinion, potentially with an \"Emphasis of Matter\" paragraph highlighting the change."
+                },
+                {
+                    id: 27,
+                    question: "Numerical Application (Materiality):\nA company has a Profit Before Tax of ₹10 Crores. The auditor finds a misstatement of ₹5,000 in the petty cash book. Generally, the auditor will:",
+                    options: [
+                        { id: "1", text: "Issue a Qualified Opinion because any error is wrong." },
+                        { id: "2", text: "Ignore it as it is immaterial." },
+                        { id: "3", text: "Issue an Adverse Opinion." },
+                        { id: "4", text: "Resign from the audit." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Auditing relies on the concept of Materiality. An error is material if its omission or misstatement could influence the economic decisions of users. ₹5,000 is 0.005% of ₹10 Crores profit. It is trivial and immaterial. The auditor will likely ignore it or just ask management to correct it, but it won't affect the Audit Opinion."
+                },
+                {
+                    id: 28,
+                    question: "Assertion (A): The rotational retirement of auditors is mandatory for listed companies.\nReason (R): Long association with a client may impair the auditor's independence and objectivity (Familiarity Threat).",
+                    options: [
+                        { id: "1", text: "Both (A) and (R) are correct and (R) is the correct explanation of (A)." },
+                        { id: "2", text: "Both (A) and (R) are correct but (R) is NOT the correct explanation of (A)." },
+                        { id: "3", text: "(A) is correct but (R) is incorrect." },
+                        { id: "4", text: "(A) is incorrect but (R) is correct." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Section 139(2) mandates the rotation of auditors (Individual: 1 term of 5 years; Firm: 2 terms of 5 years) for listed and specified companies. The logic (Reason) is to prevent the \"Familiarity Threat\"—where the auditor becomes too cozy with management, losing their skeptical edge."
+                },
+                {
+                    id: 29,
+                    question: "In the context of Environmental Audit, the term \"Carbon Footprint\" refers to:",
+                    options: [
+                        { id: "1", text: "The physical area of land used by the factory." },
+                        { id: "2", text: "The total amount of greenhouse gases (GHG) produced to directly and indirectly support human activities." },
+                        { id: "3", text: "The soot left behind by machinery." },
+                        { id: "4", text: "The amount of coal consumed." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Environmental Audit assesses the environmental impact of the company. Carbon Footprint is a key metric, measuring the total emissions of CO2 and other greenhouse gases caused by the organization's activities, usually expressed in equivalent tons of carbon dioxide (CO2e)."
+                },
+                {
+                    id: 30,
+                    question: "If an auditor fails to verify the physical existence of cash in hand and relies merely on the cash book certificate from management, and later it is found that cash was embezzled, the auditor is guilty of:",
+                    options: [
+                        { id: "1", text: "Professional Misconduct" },
+                        { id: "2", text: "Negligence" },
+                        { id: "3", text: "Criminal Breach of Trust" },
+                        { id: "4", text: "Both (1) and (2)" }
+                    ],
+                    correctAnswer: "4",
+                    explanation: "The auditor has a duty to verify assets. Physical verification of cash is a basic procedure. Relying solely on a management certificate for a tangible, high-risk asset like cash constitutes \"Gross Negligence\" in performing duties. It also amounts to \"Professional Misconduct\" under the Chartered Accountants Act (Clause 7, Part I, Second Schedule - Gross Negligence)."
+                }
+            ]
+        };
+
+        // --- ICONS ---
+        const Icons = {
+            Menu: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>,
+            Info: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>,
+            User: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
+        };
+
+        // --- MAIN COMPONENT ---
+        const App = () => {
+            const [currentQIndex, setCurrentQIndex] = useState(0);
+            const [answers, setAnswers] = useState({}); // { qId: optionId }
+            const [status, setStatus] = useState({});   // { qId: 'visited' | 'answered' | 'marked' | 'marked_answered' }
+            const [timeLeft, setTimeLeft] = useState(TEST_DATA.durationMinutes * 60);
+            const [isSubmitted, setIsSubmitted] = useState(false);
+            const [isPaletteOpen, setIsPaletteOpen] = useState(false); // Mobile drawer
+
+            // Initialize status
+            useEffect(() => {
+                const initStatus = {};
+                TEST_DATA.questions.forEach((q, i) => {
+                    initStatus[q.id] = i === 0 ? 'not_answered' : 'not_visited';
+                });
+                setStatus(initStatus);
+            }, []);
+
+            // Timer
+            useEffect(() => {
+                if (isSubmitted) return;
+                const timer = setInterval(() => {
+                    setTimeLeft(prev => {
+                        if (prev <= 0) {
+                            handleSubmit();
+                            return 0;
+                        }
+                        return prev - 1;
+                    });
+                }, 1000);
+                return () => clearInterval(timer);
+            }, [isSubmitted]);
+
+            const formatTime = (seconds) => {
+                const h = Math.floor(seconds / 3600);
+                const m = Math.floor((seconds % 3600) / 60);
+                const s = seconds % 60;
+                return `${h > 0 ? h + ':' : ''}${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+            };
+
+            // Logic for Status Updates
+            const updateStatus = (qid, newStatus) => {
+                setStatus(prev => ({
+                    ...prev,
+                    [qid]: newStatus
+                }));
+            };
+
+            const handleOptionSelect = (optId) => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                setAnswers(prev => ({ ...prev, [currentQ.id]: optId }));
+                // Immediate update to "Not Answered" -> "Answered" is handled on navigation or explicit save, 
+                // but usually clicking an option visually selects it.
+            };
+
+            const handleSaveAndNext = () => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                if (answers[currentQ.id]) {
+                    updateStatus(currentQ.id, 'answered');
+                } else {
+                    updateStatus(currentQ.id, 'not_answered');
+                }
+                
+                if (currentQIndex < TEST_DATA.questions.length - 1) {
+                    const nextQ = TEST_DATA.questions[currentQIndex + 1];
+                    if (status[nextQ.id] === 'not_visited') {
+                         updateStatus(nextQ.id, 'not_answered');
+                    }
+                    setCurrentQIndex(prev => prev + 1);
+                }
+            };
+
+            const handleMarkForReview = () => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                if (answers[currentQ.id]) {
+                    updateStatus(currentQ.id, 'marked_answered');
+                } else {
+                    updateStatus(currentQ.id, 'marked');
+                }
+                
+                if (currentQIndex < TEST_DATA.questions.length - 1) {
+                    const nextQ = TEST_DATA.questions[currentQIndex + 1];
+                    if (status[nextQ.id] === 'not_visited') {
+                         updateStatus(nextQ.id, 'not_answered');
+                    }
+                    setCurrentQIndex(prev => prev + 1);
+                }
+            };
+
+            const handleClearResponse = () => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                setAnswers(prev => {
+                    const newAns = { ...prev };
+                    delete newAns[currentQ.id];
+                    return newAns;
+                });
+                updateStatus(currentQ.id, 'not_answered');
+            };
+
+            const handlePaletteClick = (index) => {
+                // Update current question status before leaving if it was visited
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                // If we are leaving a question we simply visited but didn't answer/mark, it becomes "Not Answered" (Red)
+                if (status[currentQ.id] === 'not_visited' || (status[currentQ.id] === 'not_answered' && !answers[currentQ.id])) {
+                     updateStatus(currentQ.id, 'not_answered');
+                }
+
+                // Update target question to visited/not answered if it was white
+                const targetQ = TEST_DATA.questions[index];
+                if (status[targetQ.id] === 'not_visited') {
+                    updateStatus(targetQ.id, 'not_answered');
+                }
+                
+                setCurrentQIndex(index);
+                setIsPaletteOpen(false); // Close drawer on mobile
+            };
+
+            const handleSubmit = () => {
+                if (confirm("Are you sure you want to submit the test?")) {
+                    setIsSubmitted(true);
+                }
+            };
+
+            // Stats for Palette Header
+            const counts = useMemo(() => {
+                const c = { answered: 0, not_answered: 0, marked: 0, marked_answered: 0, not_visited: 0 };
+                Object.values(status).forEach(s => {
+                    if (c[s] !== undefined) c[s]++;
+                });
+                return c;
+            }, [status]);
+
+            // --- RENDER ---
+            
+            // 1. RESULT SCREEN
+            if (isSubmitted) {
+                let score = 0, correct = 0, wrong = 0;
+                TEST_DATA.questions.forEach(q => {
+                    if (answers[q.id] === q.correctAnswer) {
+                        score += TEST_DATA.marksForCorrect;
+                        correct++;
+                    } else if (answers[q.id]) {
+                        score -= TEST_DATA.marksForWrong;
+                        wrong++;
+                    }
+                });
+
+                return (
+                    <div className="h-full overflow-y-auto bg-gray-50 p-4 md:p-8">
+                        <div className="max-w-4xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden">
+                            <div className="bg-blue-600 text-white p-8 text-center">
+                                <h1 className="text-3xl font-bold mb-2">Test Result</h1>
+                                <p className="opacity-90 font-medium">{TEST_DATA.title}</p>
+                            </div>
+                            <div className="p-6 grid grid-cols-2 md:grid-cols-4 gap-4 border-b border-gray-100">
+                                <div className="text-center p-4 bg-blue-50 rounded-lg">
+                                    <div className="text-xs text-gray-500 uppercase font-bold">Total Score</div>
+                                    <div className="text-2xl font-bold text-blue-600">{score} <span className="text-sm text-gray-400">/ {TEST_DATA.totalMarks}</span></div>
+                                </div>
+                                <div className="text-center p-4 bg-green-50 rounded-lg">
+                                    <div className="text-xs text-green-700 uppercase font-bold">Correct</div>
+                                    <div className="text-2xl font-bold text-green-600">{correct}</div>
+                                </div>
+                                <div className="text-center p-4 bg-red-50 rounded-lg">
+                                    <div className="text-xs text-red-700 uppercase font-bold">Wrong</div>
+                                    <div className="text-2xl font-bold text-red-600">{wrong}</div>
+                                </div>
+                                <div className="text-center p-4 bg-gray-100 rounded-lg">
+                                    <div className="text-xs text-gray-600 uppercase font-bold">Attempted</div>
+                                    <div className="text-2xl font-bold text-gray-700">{correct + wrong}</div>
+                                </div>
+                            </div>
+                            <div className="p-6 bg-gray-50">
+                                <h2 className="text-xl font-bold text-gray-800 mb-4">Detailed Solutions</h2>
+                                <div className="space-y-4">
+                                    {TEST_DATA.questions.map((q, i) => {
+                                        const userAns = answers[q.id];
+                                        const isCorrect = userAns === q.correctAnswer;
+                                        const isSkipped = !userAns;
+                                        let borderColor = isCorrect ? 'border-green-500' : (isSkipped ? 'border-gray-300' : 'border-red-500');
+                                        let bgClass = isCorrect ? 'bg-green-50' : (isSkipped ? 'bg-white' : 'bg-red-50');
+
+                                        return (
+                                            <div key={q.id} className={`border-l-4 ${borderColor} ${bgClass} p-4 rounded shadow-sm bg-white`}>
+                                                <div className="flex gap-2 mb-2">
+                                                    <span className="font-bold text-gray-500">Q{i+1}.</span>
+                                                    <div className="flex-1 font-medium text-gray-800 whitespace-pre-line">{q.question}</div>
+                                                </div>
+                                                <div className="ml-6 space-y-1 text-sm mb-3">
+                                                    {q.options.map(opt => (
+                                                        <div key={opt.id} className={`flex items-center gap-2 ${opt.id === q.correctAnswer ? 'text-green-700 font-bold' : (opt.id === userAns ? 'text-red-600 line-through' : 'text-gray-500')}`}>
+                                                            {opt.id === q.correctAnswer ? "✓" : (opt.id === userAns ? "✗" : "○")} {opt.text}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                                <div className="ml-6 p-3 bg-blue-50 text-blue-900 text-sm rounded border border-blue-100">
+                                                    <strong className="block mb-1 flex items-center gap-2"><Icons.Info/> Explanation:</strong>
+                                                    {q.explanation}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            const currentQuestion = TEST_DATA.questions[currentQIndex];
+
+            // 2. TEST INTERFACE
+            return (
+                <div className="flex flex-col h-full">
+                    {/* Header */}
+                    <header className="bg-blue-600 text-white h-14 flex items-center justify-between px-4 shadow z-20">
+                        <div className="font-bold text-lg tracking-wide">{TEST_DATA.organization}</div>
+                        <div className="font-medium text-sm hidden md:block">{TEST_DATA.title}</div>
+                        <div className="flex items-center gap-4">
+                            <div className="flex items-center gap-2 bg-white/20 px-3 py-1 rounded">
+                                <span className="text-xs uppercase opacity-80">Time Left:</span>
+                                <span className="font-mono font-bold text-lg">{formatTime(timeLeft)}</span>
+                            </div>
+                            <button className="md:hidden" onClick={() => setIsPaletteOpen(!isPaletteOpen)}><Icons.Menu /></button>
+                        </div>
+                    </header>
+
+                    {/* Main Body */}
+                    <div className="flex-1 flex overflow-hidden relative">
+                        
+                        {/* Question Area (Left) */}
+                        <div className="flex-1 flex flex-col bg-white w-full">
+                            {/* Question Content */}
+                            <div className="flex-1 overflow-y-auto p-4 md:p-8">
+                                <div className="max-w-4xl mx-auto">
+                                    <div className="flex gap-4 mb-6">
+                                        <span className="font-bold text-lg text-gray-500 pt-1">Q{currentQIndex + 1}.</span>
+                                        <div className="text-lg font-medium text-gray-800 leading-relaxed whitespace-pre-line">
+                                            {currentQuestion.question}
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-3 ml-0 md:ml-10">
+                                        {currentQuestion.options.map(opt => (
+                                            <div 
+                                                key={opt.id}
+                                                onClick={() => handleOptionSelect(opt.id)}
+                                                className={`p-3 md:p-4 border-2 rounded-lg cursor-pointer flex items-start gap-3 transition-all hover:bg-gray-50 ${answers[currentQuestion.id] === opt.id ? 'border-blue-600 bg-blue-50' : 'border-gray-200'}`}
+                                            >
+                                                <div className={`mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${answers[currentQuestion.id] === opt.id ? 'border-blue-600' : 'border-gray-400'}`}>
+                                                    {answers[currentQuestion.id] === opt.id && <div className="w-2.5 h-2.5 bg-blue-600 rounded-full"></div>}
+                                                </div>
+                                                <span className="text-gray-700">{opt.text}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Footer Buttons */}
+                            <div className="h-16 bg-white border-t flex items-center justify-between px-4 md:px-8 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-10">
+                                <div className="flex gap-2">
+                                    <button onClick={handleMarkForReview} className="px-3 py-2 md:px-4 md:py-2 bg-purple-600 hover:bg-purple-700 text-white rounded font-medium text-xs md:text-sm transition">
+                                        <span className="hidden md:inline">Mark for Review & Next</span>
+                                        <span className="md:hidden">Review</span>
+                                    </button>
+                                    <button onClick={handleClearResponse} className="px-3 py-2 md:px-4 md:py-2 border border-gray-300 text-gray-600 rounded hover:bg-gray-100 font-medium text-xs md:text-sm transition">
+                                        <span className="hidden md:inline">Clear Response</span>
+                                        <span className="md:hidden">Clear</span>
+                                    </button>
+                                </div>
+                                <button onClick={handleSaveAndNext} className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded font-bold text-sm md:text-base shadow-md transition transform active:scale-95">
+                                    Save & Next
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Palette Sidebar (Right) */}
+                        <div className={`absolute inset-y-0 right-0 w-80 bg-white shadow-2xl transform transition-transform duration-300 z-30 flex flex-col border-l ${isPaletteOpen ? 'translate-x-0' : 'translate-x-full'} md:translate-x-0 md:relative`}>
+                            
+                            {/* User Info */}
+                            <div className="bg-blue-50 p-4 border-b flex items-center gap-3">
+                                <div className="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center text-gray-600"><Icons.User /></div>
+                                <div>
+                                    <div className="font-bold text-sm text-gray-800">Candidate Name</div>
+                                    <div className="text-xs text-gray-500">ExamTym Student</div>
+                                </div>
+                                <button className="ml-auto md:hidden" onClick={() => setIsPaletteOpen(false)}>✕</button>
+                            </div>
+
+                            {/* Legend */}
+                            <div className="p-3 grid grid-cols-2 gap-2 text-xs bg-white border-b">
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-answered flex items-center justify-center"></div> Answered</div>
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-not_answered flex items-center justify-center"></div> Not Answered</div>
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-not_visited border flex items-center justify-center"></div> Not Visited</div>
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-marked flex items-center justify-center"></div> Marked for Review</div>
+                                <div className="flex items-center gap-2 col-span-2"><div className="w-4 h-4 rounded status-marked_answered flex items-center justify-center"></div> Ans & Marked for Review (Evaluated)</div>
+                            </div>
+
+                            {/* Counts */}
+                            <div className="bg-gray-100 p-2 grid grid-cols-4 gap-1 text-center text-xs border-b">
+                                <div className="bg-green-100 text-green-800 rounded p-1"><strong>{counts.answered}</strong><br/>Ans</div>
+                                <div className="bg-red-100 text-red-800 rounded p-1"><strong>{counts.not_answered}</strong><br/>Not Ans</div>
+                                <div className="bg-purple-100 text-purple-800 rounded p-1"><strong>{counts.marked + counts.marked_answered}</strong><br/>Marked</div>
+                                <div className="bg-white text-gray-600 border rounded p-1"><strong>{counts.not_visited}</strong><br/>Visit</div>
+                            </div>
+
+                            {/* Grid */}
+                            <div className="flex-1 overflow-y-auto p-4 content-start">
+                                <div className="font-bold text-gray-700 mb-2 text-sm">Choose a Question:</div>
+                                <div className="grid grid-cols-4 gap-2">
+                                    {TEST_DATA.questions.map((q, idx) => (
+                                        <button 
+                                            key={q.id}
+                                            onClick={() => handlePaletteClick(idx)}
+                                            className={`h-9 w-full flex items-center justify-center font-semibold text-sm border rounded hover:opacity-80 transition ${currentQIndex === idx ? 'current-question' : ''} status-${status[q.id]}`}
+                                        >
+                                            {idx + 1}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Submit Button */}
+                            <div className="p-4 border-t bg-gray-50">
+                                <button onClick={handleSubmit} className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded shadow transition transform active:scale-95">
+                                    Submit Test
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+                    
+                    {/* Mobile Overlay */}
+                    {isPaletteOpen && <div className="fixed inset-0 bg-black/50 z-20 md:hidden" onClick={() => setIsPaletteOpen(false)}></div>}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
